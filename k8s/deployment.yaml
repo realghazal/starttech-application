@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: starttech-backend
+  labels:
+    app: starttech-backend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: starttech-backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: starttech-backend
+    spec:
+      containers:
+        - name: backend-api
+          image: IMAGE_PLACEHOLDER
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PORT
+              value: "8080"
+            - name: ENABLE_CACHE
+              value: "true"
+            - name: REDIS_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: starttech-runtime
+                  key: REDIS_HOST
+                  optional: true
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: starttech-runtime
+                  key: MONGO_URI
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
